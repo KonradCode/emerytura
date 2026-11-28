@@ -10,7 +10,7 @@
       <ResourceType Value="res"/>
       <UseXPManifest Value="True"/>
       <XPManifest>
-        <DpiAware Value="True"/>
+        <DpiAware Value="True/PM"/>
         <TextName Value="KonradCode.Emerytura"/>
         <TextDesc Value="Wyliczanie Emerytury Policyjnej"/>
       </XPManifest>
@@ -21,7 +21,7 @@
       <MajorVersionNr Value="2"/>
       <MinorVersionNr Value="1"/>
       <RevisionNr Value="1"/>
-      <BuildNr Value="9"/>
+      <BuildNr Value="10"/>
       <Language Value="0415"/>
       <StringTable ProductName="Emka" ProductVersion="2.1"/>
     </VersionInfo>

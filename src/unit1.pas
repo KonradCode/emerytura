@@ -73,6 +73,7 @@ type
     EditKwota15plus: TEdit;
     EditPodwyzkaBrutto: TEdit;
     SaveDialog1: TSaveDialog;
+    ScrollBox1: TScrollBox;
     StatusBar1: TStatusBar;
     StringGrid10Lat: TStringGrid;
     StringGridWaloryzacja: TStringGrid;
@@ -148,6 +149,8 @@ type
     procedure WyczyscWaloryzacje;
     procedure ZaladujLataPodatkowe;
     procedure InicjujTabele10Lat;
+    procedure DopasujWysokoscPodstawy;
+    procedure DopasujRozmiarOknaDoEkranu;
     procedure InicjujPasekStanu;
     procedure DopasujSzerokoscPaskaStanu;
     procedure RozpocznijSprawdzanieOnline;
@@ -178,7 +181,6 @@ implementation
 
 uses Unit2, unit3
 ,Funkcje
-,Math
 ,LCLIntf
 ,Windows
   ;
@@ -505,13 +507,42 @@ end;
 
 procedure TForm1.DopasujSzerokoscPaskaStanu;
 var
-  SzerokoscSrodka: integer;
+  SzerPanel0, SzerPanel2, SzerokoscSrodka, MinPanel0, MinPanel2, MinSrodek, WysPaska: integer;
+  Tekst0, Tekst2: string;
 begin
   if StatusBar1.Panels.Count < 3 then
     Exit;
-  SzerokoscSrodka := StatusBar1.ClientWidth -
-    StatusBar1.Panels[0].Width - StatusBar1.Panels[2].Width;
-  StatusBar1.Panels[1].Width := Max(180, SzerokoscSrodka);
+
+  StatusBar1.Canvas.Font.Assign(StatusBar1.Font);
+  Tekst0 := StatusBar1.Panels[0].Text;
+  Tekst2 := fStatusOnlineTekst;
+  if Tekst2 = '' then
+    Tekst2 := 'Sprawdzanie online...';
+
+  MinPanel0 := ScaleDesignToForm(175);
+  MinPanel2 := ScaleDesignToForm(205);
+  MinSrodek := ScaleDesignToForm(140);
+
+  SzerPanel0 := StatusBar1.Canvas.TextWidth(Tekst0) + ScaleDesignToForm(24);
+  if SzerPanel0 < MinPanel0 then
+    SzerPanel0 := MinPanel0;
+
+  SzerPanel2 := StatusBar1.Canvas.TextWidth(Tekst2) + ScaleDesignToForm(40);
+  if SzerPanel2 < MinPanel2 then
+    SzerPanel2 := MinPanel2;
+
+  WysPaska := StatusBar1.Canvas.TextHeight('Ag') + ScaleDesignToForm(10);
+  if WysPaska < ScaleDesignToForm(29) then
+    WysPaska := ScaleDesignToForm(29);
+  StatusBar1.Height := WysPaska;
+
+  StatusBar1.Panels[0].Width := SzerPanel0;
+  StatusBar1.Panels[2].Width := SzerPanel2;
+
+  SzerokoscSrodka := StatusBar1.ClientWidth - SzerPanel0 - SzerPanel2;
+  if SzerokoscSrodka < MinSrodek then
+    SzerokoscSrodka := MinSrodek;
+  StatusBar1.Panels[1].Width := SzerokoscSrodka;
 end;
 
 procedure TForm1.RozpocznijSprawdzanieOnline;
@@ -556,6 +587,7 @@ begin
       ' (' + fInfoWydania.StronaWydania + ')'
   else
     StatusBar1.Hint := Opis;
+  DopasujSzerokoscPaskaStanu;
   StatusBar1.Invalidate;
 end;
 
@@ -567,11 +599,8 @@ begin
     MenuItem13.Enabled := True;
     MenuItem13.Caption := 'Aktualizuj program (' + Info.NowaWersja + ')';
     if StatusBar1.Panels.Count >= 1 then
-    begin
       StatusBar1.Panels[0].Text := 'Wersja: ' + PobierzWersjeProgramu +
         ' (Nowa: ' + Info.NowaWersja + '!)';
-      StatusBar1.Panels[0].Width := 235;
-    end;
     StatusBar1.Hint := fStatusOnlineOpis + LineEnding +
       'Dostępna nowa wersja programu: ' + Info.NowaWersja +
       ' (' + Info.StronaWydania + ')';
@@ -581,11 +610,8 @@ begin
     MenuItem13.Enabled := False;
     MenuItem13.Caption := 'Aktualizuj program';
     if StatusBar1.Panels.Count >= 1 then
-    begin
       StatusBar1.Panels[0].Text := 'Wersja: ' + PobierzWersjeProgramu + ' (' +
         {$IFDEF CPU64}'64-bit'{$ELSE}'32-bit'{$ENDIF} + ')';
-      StatusBar1.Panels[0].Width := 175;
-    end;
   end;
   DopasujSzerokoscPaskaStanu;
 end;
@@ -611,7 +637,7 @@ end;
 
 procedure TForm1.InicjujTabele10Lat;
 var
-  i: integer;
+  i, SzerKol1: integer;
 begin
   StringGrid10Lat.Cells[0, 0] := 'Okres';
   StringGrid10Lat.Cells[1, 0] := 'Śr. pensja mies. brutto (PLN)';
@@ -621,6 +647,57 @@ begin
     if StringGrid10Lat.Cells[1, i] = '' then
       StringGrid10Lat.Cells[1, i] := '0';
   end;
+  StringGrid10Lat.AutoSizeColumn(0);
+  SzerKol1 := StringGrid10Lat.ClientWidth - StringGrid10Lat.ColWidths[0] - ScaleDesignToForm(4);
+  if SzerKol1 < ScaleDesignToForm(220) then
+    SzerKol1 := ScaleDesignToForm(220);
+  StringGrid10Lat.ColWidths[1] := SzerKol1;
+end;
+
+procedure TForm1.DopasujWysokoscPodstawy;
+var
+  AktywnyPanel: TPanel;
+  RamkaGroupBox, Odstep, SzerCombo: integer;
+begin
+  Odstep := ScaleDesignToForm(6);
+  SzerCombo := GroupBox1.ClientWidth - ComboBoxSystem.Left - Odstep;
+  if SzerCombo > ScaleDesignToForm(540) then
+    SzerCombo := ScaleDesignToForm(540)
+  else if SzerCombo < ScaleDesignToForm(260) then
+    SzerCombo := ScaleDesignToForm(260);
+  ComboBoxSystem.Width := SzerCombo;
+
+  if ComboBoxSystem.ItemIndex = 2 then
+    AktywnyPanel := PanelPodstawa10Lat
+  else
+    AktywnyPanel := PanelPodstawa1M;
+
+  AktywnyPanel.Top := ComboBoxSystem.Top + ComboBoxSystem.Height + Odstep;
+  RamkaGroupBox := GroupBox1.Height - GroupBox1.ClientHeight;
+  if RamkaGroupBox < ScaleDesignToForm(20) then
+    RamkaGroupBox := ScaleDesignToForm(25);
+  GroupBox1.Height := AktywnyPanel.Top + AktywnyPanel.Height +
+    PanelWspolneWejscie.Height + RamkaGroupBox + ScaleDesignToForm(4);
+end;
+
+procedure TForm1.DopasujRozmiarOknaDoEkranu;
+var
+  MaxSzer, MaxWys: integer;
+begin
+  MaxSzer := Screen.WorkAreaWidth - 16;
+  MaxWys := Screen.WorkAreaHeight - 16;
+  if (MaxSzer > 320) and (Width > MaxSzer) then
+    Width := MaxSzer;
+  if (MaxWys > 240) and (Height > MaxWys) then
+    Height := MaxWys;
+  if Left < Screen.WorkAreaLeft then
+    Left := Screen.WorkAreaLeft;
+  if Top < Screen.WorkAreaTop then
+    Top := Screen.WorkAreaTop;
+  if Left + Width > Screen.WorkAreaLeft + Screen.WorkAreaWidth then
+    Left := Screen.WorkAreaLeft + Screen.WorkAreaWidth - Width;
+  if Top + Height > Screen.WorkAreaTop + Screen.WorkAreaHeight then
+    Top := Screen.WorkAreaTop + Screen.WorkAreaHeight - Height;
 end;
 
 procedure TForm1.ComboBoxSystemChange(Sender: TObject);
@@ -636,14 +713,13 @@ begin
   begin
     PanelPodstawa1M.Visible := False;
     PanelPodstawa10Lat.Visible := True;
-    GroupBox1.Height := 302;
   end
   else
   begin
     PanelPodstawa10Lat.Visible := False;
     PanelPodstawa1M.Visible := True;
-    GroupBox1.Height := 206;
   end;
+  DopasujWysokoscPodstawy;
 end;
 
 procedure TForm1.ButtonWypelnij10LatClick(Sender: TObject);
@@ -673,7 +749,10 @@ begin
   ZaladujLataPodatkowe;
   // zapisanie rozdzielczosci ekranu
   FOriginalPixelsPerInch := Screen.PixelsPerInch;
+  DopasujRozmiarOknaDoEkranu;
   InicjujPasekStanu;
+  StringGridPrzyszleEmerytury.AutoSizeColumns;
+  StringGridWaloryzacja.AutoSizeColumns;
   RozpocznijSprawdzanieOnline;
 end;
 
@@ -695,6 +774,7 @@ end;
 
 procedure TForm1.FormResize(Sender: TObject);
 begin
+  DopasujWysokoscPodstawy;
   DopasujSzerokoscPaskaStanu;
 end;
 
@@ -709,6 +789,7 @@ begin
   if Panel.Index <> 2 then
     Exit;
 
+  StatusBar.Canvas.Font.Assign(StatusBar.Font);
   StatusBar.Canvas.Brush.Color := StatusBar.Color;
   StatusBar.Canvas.FillRect(Rect);
 
@@ -731,8 +812,10 @@ begin
     Tekst := fStatusOnlineTekst;
   end;
 
-  Promien := 5;
-  Cx := Rect.Left + 11;
+  Promien := ScaleDesignToForm(5);
+  if Promien < 4 then
+    Promien := 4;
+  Cx := Rect.Left + Promien + ScaleDesignToForm(6);
   Cy := (Rect.Top + Rect.Bottom) div 2;
   StatusBar.Canvas.Pen.Color := KolorObwodu;
   StatusBar.Canvas.Brush.Color := KolorWypelnienia;
@@ -741,7 +824,7 @@ begin
   StatusBar.Canvas.Brush.Style := bsClear;
   StatusBar.Canvas.Font.Color := clWindowText;
   TekstY := (Rect.Top + Rect.Bottom - StatusBar.Canvas.TextHeight(Tekst)) div 2;
-  StatusBar.Canvas.TextOut(Cx + Promien + 7, TekstY, Tekst);
+  StatusBar.Canvas.TextOut(Cx + Promien + ScaleDesignToForm(7), TekstY, Tekst);
 end;
 
 procedure TForm1.MenuItem2Click(Sender: TObject);
@@ -949,18 +1032,17 @@ end;
 
 procedure TForm1.MenuItem9Click(Sender: TObject);
 begin
-// if Screen.PixelsPerInch <> 96 then
-
-   // Scale:=Screen.PixelsPerInch;
-    Self.ScaleBy(Screen.PixelsPerInch, 96);
-  //  Screen.UpdateScreen;
-
+  Self.ScaleBy(110, 100);
+  DopasujWysokoscPodstawy;
+  DopasujSzerokoscPaskaStanu;
+  DopasujRozmiarOknaDoEkranu;
 end;
 
 procedure TForm1.MenuItem10Click(Sender: TObject);
 begin
-// if Screen.PixelsPerInch = 96 then   //nie dziala
-   Self.ScaleBy(96,Screen.PixelsPerInch);
+  Self.ScaleBy(100, 110);
+  DopasujWysokoscPodstawy;
+  DopasujSzerokoscPaskaStanu;
 end;
 
 procedure TForm1.MenuItem12Click(Sender: TObject);
