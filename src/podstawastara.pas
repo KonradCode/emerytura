@@ -75,6 +75,8 @@ type
 
     function wyliczPodstawe(Apodstawa, Adodatek15: currency): currency;
     function wyliczPodstaweStr(Apodstawa, Adodatek15: string): string;
+    function WyliczPodstawe10Lat(const ZarobkiMiesieczne: array of currency;
+      DoliczTrzynastke: boolean = True; Adodatek15: currency = 0): currency;
     procedure waloryzujPodstawe(AodRoku: string);
     function wypiszPodstaweStr(): string;
     function ZnajdzWaloryzacjewRoku(ARok: string): WaloryzacjaWRoku;
@@ -206,6 +208,33 @@ function TPodstawaStara.WyliczPodstaweStr(Apodstawa, Adodatek15: string): string
 begin
   wylicz(StrToCurrPL(Apodstawa), StrToCurrPL(Adodatek15));
   Result := CurrToStr(fPodstawa);
+end;
+
+function TPodstawaStara.WyliczPodstawe10Lat(
+  const ZarobkiMiesieczne: array of currency; DoliczTrzynastke: boolean;
+  Adodatek15: currency): currency;
+var
+  i: integer;
+  suma, srednia: currency;
+begin
+  fPodstawa := 0;
+  if Length(ZarobkiMiesieczne) = 0 then
+    Exit(0);
+
+  suma := 0;
+  for i := Low(ZarobkiMiesieczne) to High(ZarobkiMiesieczne) do
+    suma := suma + ZarobkiMiesieczne[i];
+
+  if suma <= 0 then
+    Exit(0);
+
+  srednia := RoundTax((suma / Length(ZarobkiMiesieczne)) * GROSZE) / GROSZE;
+  if DoliczTrzynastke then
+    wylicz(srednia, Adodatek15)
+  else
+    fPodstawa := RoundTax((srednia + Adodatek15) * GROSZE) / GROSZE;
+
+  Result := fPodstawa;
 end;
 
 

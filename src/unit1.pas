@@ -21,10 +21,16 @@ type
     ButtonWyliczWysluge: TButton;
     ButtonWyczysc: TButton;
     ButtonWyczyscWaloryzacje: TButton;
+    ButtonWypelnij10Lat: TButton;
+    CheckBox10LatZ13: TCheckBox;
     CheckBox32Lata: TCheckBox;
+    ComboBoxSystem: TComboBox;
+    Edit10LatKwota: TEdit;
     EditEmeryturaBrutto: TEdit;
     EditEmeryturaBruttoRok: TEdit;
     GroupBox5: TGroupBox;
+    Label10LatInfo: TLabel;
+    Label10LatKwota: TLabel;
     Label19: TLabel;
     Label21: TLabel;
     ComboBoxPodatekRok: TComboBox;
@@ -45,6 +51,7 @@ type
     Label15plus: TLabel;
     Label6: TLabel;
     Label7: TLabel;
+    LabelSystem: TLabel;
     MainMenu1: TMainMenu;
     MenuItem1: TMenuItem;
     MenuItem10: TMenuItem;
@@ -59,11 +66,15 @@ type
     // MenuItem8: TMenuItem; // usunięte menu Testuj
     MenuItem9: TMenuItem;
     PageControl1: TPageControl;
+    PanelPodstawa10Lat: TPanel;
+    PanelPodstawa1M: TPanel;
+    PanelWspolneWejscie: TPanel;
     EditPensjaBrutto: TEdit;
     EditKwota15plus: TEdit;
     EditPodwyzkaBrutto: TEdit;
     SaveDialog1: TSaveDialog;
     StatusBar1: TStatusBar;
+    StringGrid10Lat: TStringGrid;
     StringGridWaloryzacja: TStringGrid;
     StringGridPrzyszleEmerytury: TStringGrid;
     TabSheet1: TTabSheet;
@@ -86,7 +97,9 @@ type
     procedure ButtonWyliczWyslugeClick(Sender: TObject);
     procedure ButtonWyczyscClick(Sender: TObject);
     procedure ButtonWyczyscWaloryzacjeClick(Sender: TObject);
+    procedure ButtonWypelnij10LatClick(Sender: TObject);
     procedure CheckBox32LataChange(Sender: TObject);
+    procedure ComboBoxSystemChange(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormResize(Sender: TObject);
@@ -134,6 +147,7 @@ type
     procedure WyczyscPrzyszleEmerytury;
     procedure WyczyscWaloryzacje;
     procedure ZaladujLataPodatkowe;
+    procedure InicjujTabele10Lat;
     procedure InicjujPasekStanu;
     procedure DopasujSzerokoscPaskaStanu;
     procedure RozpocznijSprawdzanieOnline;
@@ -221,19 +235,39 @@ end;
 function TForm1.SprawdzWymaganeDane: boolean;
 var
   KomunikatyBledow: string;
-  pensja, podwyzka, dodatek15, wyslugaVal: currency;
+  pensja, podwyzka, dodatek15, wyslugaVal, kwotaRok: currency;
+  i: integer;
+  blad10Lat: boolean;
 begin
   KomunikatyBledow := '';
 
-  // Sprawdzamy pole EditPensjaBrutto
-  if (not TryStrToCurrPL(EditPensjaBrutto.Text, pensja)) or (pensja <= 0) then
-    KomunikatyBledow := KomunikatyBledow +
-      'Wartość w polu "Pensja Brutto" musi być liczbą większą od 0.'#13;
+  if ComboBoxSystem.ItemIndex = 2 then
+  begin
+    blad10Lat := False;
+    for i := 1 to 10 do
+    begin
+      if (not TryStrToCurrPL(StringGrid10Lat.Cells[1, i], kwotaRok)) or (kwotaRok <= 0) then
+      begin
+        blad10Lat := True;
+        Break;
+      end;
+    end;
+    if blad10Lat then
+      KomunikatyBledow := KomunikatyBledow +
+        'Wszystkie 10 lat w tabeli podstawy muszą mieć kwotę większą od 0.'#13;
+  end
+  else
+  begin
+    // Sprawdzamy pole EditPensjaBrutto
+    if (not TryStrToCurrPL(EditPensjaBrutto.Text, pensja)) or (pensja <= 0) then
+      KomunikatyBledow := KomunikatyBledow +
+        'Wartość w polu "Pensja Brutto" musi być liczbą większą od 0.'#13;
 
-  // Sprawdzamy pole EditPodwyzkaBrutto
-  if (not TryStrToCurrPL(EditPodwyzkaBrutto.Text, podwyzka)) or (podwyzka < 0) then
-    KomunikatyBledow := KomunikatyBledow +
-      'Wartość w polu "Podwyżka Brutto" nie może być mniejsza niż 0.'#13;
+    // Sprawdzamy pole EditPodwyzkaBrutto
+    if (not TryStrToCurrPL(EditPodwyzkaBrutto.Text, podwyzka)) or (podwyzka < 0) then
+      KomunikatyBledow := KomunikatyBledow +
+        'Wartość w polu "Podwyżka Brutto" nie może być mniejsza niż 0.'#13;
+  end;
 
   // Sprawdzamy pole EditKwota15plus
   if (not TryStrToCurrPL(EditKwota15plus.Text, dodatek15)) or (dodatek15 < 0) then
@@ -310,14 +344,21 @@ begin
 end;
 
 procedure TForm1.WyczyscDaneWejsciowe;
+var
+  i: integer;
 begin
   //czyszczenie danych wejsciowych
+  ComboBoxSystem.ItemIndex := 0;
+  ComboBoxSystemChange(nil);
   EditPensjaBrutto.Text := '0';
   EditPodwyzkaBrutto.Text := '0';
+  Edit10LatKwota.Text := '0';
+  CheckBox10LatZ13.Checked := True;
+  for i := 1 to 10 do
+    StringGrid10Lat.Cells[1, i] := '0';
   EditKwota15plus.Text := '0';
   CheckBox32Lata.Checked := False;
-  ObliczanieWyslugiForm.EditLata.Text := '0';
-  ObliczanieWyslugiForm.EditMiesiace.Text := '0';
+  ObliczanieWyslugiForm.WyczyscPola;
   if ComboBoxPodatekRok.Items.Count > 0 then
     ComboBoxPodatekRok.ItemIndex := ComboBoxPodatekRok.Items.Count - 1;
 end;
@@ -568,6 +609,57 @@ begin
   ZastosujInfoWydania(Wydanie);
 end;
 
+procedure TForm1.InicjujTabele10Lat;
+var
+  i: integer;
+begin
+  StringGrid10Lat.Cells[0, 0] := 'Okres';
+  StringGrid10Lat.Cells[1, 0] := 'Śr. pensja mies. brutto (PLN)';
+  for i := 1 to 10 do
+  begin
+    StringGrid10Lat.Cells[0, i] := Format('Rok %d', [i]);
+    if StringGrid10Lat.Cells[1, i] = '' then
+      StringGrid10Lat.Cells[1, i] := '0';
+  end;
+end;
+
+procedure TForm1.ComboBoxSystemChange(Sender: TObject);
+begin
+  case ComboBoxSystem.ItemIndex of
+    1: fWysluga.SystemEmerytalny := se1999do2012;
+    2: fWysluga.SystemEmerytalny := seOd2013;
+  else
+    fWysluga.SystemEmerytalny := sePrzed1999;
+  end;
+
+  if ComboBoxSystem.ItemIndex = 2 then
+  begin
+    PanelPodstawa1M.Visible := False;
+    PanelPodstawa10Lat.Visible := True;
+    GroupBox1.Height := 302;
+  end
+  else
+  begin
+    PanelPodstawa10Lat.Visible := False;
+    PanelPodstawa1M.Visible := True;
+    GroupBox1.Height := 206;
+  end;
+end;
+
+procedure TForm1.ButtonWypelnij10LatClick(Sender: TObject);
+var
+  kwota: currency;
+  i: integer;
+begin
+  if (not TryStrToCurrPL(Edit10LatKwota.Text, kwota)) or (kwota <= 0) then
+  begin
+    ShowMessage('Podaj poprawną kwotę miesięczną większą od 0.');
+    Exit;
+  end;
+  for i := 1 to 10 do
+    StringGrid10Lat.Cells[1, i] := FormatFloat('0.00', kwota);
+end;
+
 procedure TForm1.FormCreate(Sender: TObject);
 begin
   InitCriticalSection(fOnlineLock);
@@ -576,6 +668,8 @@ begin
   fPodstawa := TPodstawaStara.Create;
   fWysluga := Twysluga.Create;
   fEmerytura := TEmerytura.Create;
+  InicjujTabele10Lat;
+  ComboBoxSystemChange(nil);
   ZaladujLataPodatkowe;
   // zapisanie rozdzielczosci ekranu
   FOriginalPixelsPerInch := Screen.PixelsPerInch;
@@ -739,24 +833,37 @@ end;
 function TForm1.ObliczEmeryture: boolean;
 var
   podstawa, dochody, dodatek15: currency;
+  zarobki10Lat: array[0..9] of currency;
+  i: integer;
 begin
   Result := False;
   if not SprawdzWymaganeDane then Exit;
 
-  dochody := StrToCurrPL(EditPensjaBrutto.Text);
-  dochody := dochody + StrToCurrPL(EditPodwyzkaBrutto.Text);
+  case ComboBoxSystem.ItemIndex of
+    1: fWysluga.SystemEmerytalny := se1999do2012;
+    2: fWysluga.SystemEmerytalny := seOd2013;
+  else
+    fWysluga.SystemEmerytalny := sePrzed1999;
+  end;
 
   FWysluga.UstawWyslugeStr(EditWysluga.Text);
 
-  // obliczenia
   if CheckBox32Lata.Checked then
+    dodatek15 := StrToCurrPL(EditKwota15plus.Text)
+  else
+    dodatek15 := 0;
+
+  // obliczenia podstawy
+  if ComboBoxSystem.ItemIndex = 2 then
   begin
-    dodatek15 := StrToCurrPL(EditKwota15plus.Text);
-    podstawa := fPodstawa.wyliczPodstawe(dochody, dodatek15);
+    for i := 0 to 9 do
+      zarobki10Lat[i] := StrToCurrPL(StringGrid10Lat.Cells[1, i + 1]);
+    podstawa := fPodstawa.WyliczPodstawe10Lat(zarobki10Lat, CheckBox10LatZ13.Checked, dodatek15);
   end
   else
   begin
-    podstawa := fPodstawa.wyliczPodstawe(dochody, 0);
+    dochody := StrToCurrPL(EditPensjaBrutto.Text) + StrToCurrPL(EditPodwyzkaBrutto.Text);
+    podstawa := fPodstawa.wyliczPodstawe(dochody, dodatek15);
   end;
 
   fEmeryturaBrutto := FEmerytura.WyliczEmerytureBrutto(podstawa, FWysluga.wypisz);

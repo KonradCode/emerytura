@@ -16,7 +16,7 @@ object Form3: TForm3
     Width = 477
     Align = alClient
     Alignment = taCenter
-    Caption = 'Symulator obliczeń emerytury mundurowej '#13#10'wersja'#13#10'Autor: Konrad Zdziechowicz - Kielce'#13#10'Licencja MIT'#13#10'https://github.com/KonradCode/emerytura/releases/'#13#10#13#10'Obliczenia dla art.15 ustawy '#13#10'o zaopatrzeniu emerytalnym funkcjonariuszy Policji ...'
+    Caption = 'Symulator obliczeń emerytury mundurowej '#13#10'wersja'#13#10'Autor: Konrad Zdziechowicz - Kielce'#13#10'Licencja MIT'#13#10'https://github.com/KonradCode/emerytura/releases/'#13#10#13#10'Obliczenia dla art. 15, 15a, 15aa oraz 18b–18f ustawy '#13#10'o zaopatrzeniu emerytalnym funkcjonariuszy Policji ...'
     TabOrder = 0
   end
   object Image1: TImage
