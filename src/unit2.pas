@@ -38,26 +38,39 @@ uses Unit1;
 { TForm2 }
 
 procedure TForm2.ButtonObliczProcentyClick(Sender: TObject);
-
+var
+  lata, miesiace: integer;
 begin
-  Form1.FWysluga.oblicz(StrToInt(EditLata.Text), StrToInt(EditMiesiace.Text));
-  //Kontrola działania'+LineEnding+' Wysługa w %:  '+
-  //ShowMessage(Form1.wyslugaObj.wypisz15latStr);
+  if (not TryStrToInt(Trim(EditLata.Text), lata)) or (lata < 0) then
+  begin
+    ShowMessage('Podaj poprawną liczbę lat służby (liczba całkowita >= 0).');
+    Exit;
+  end;
+
+  if (not TryStrToInt(Trim(EditMiesiace.Text), miesiace)) or (miesiace < 0) or (miesiace > 12) then
+  begin
+    ShowMessage('Podaj poprawną liczbę miesięcy (0 - 12).');
+    Exit;
+  end;
+
+  Form1.FWysluga.oblicz(lata, miesiace);
   Form1.EditWysluga.Text := Form1.FWysluga.wypiszStr;
-  if StrToInt(EditLata.Text) >= 32 then Form1.CheckBox32Lata.Checked := True;
-  self.Close;
+  if lata >= 32 then
+    Form1.CheckBox32Lata.Checked := True;
+  Self.Close;
 end;
 
 procedure TForm2.FormDeactivate(Sender: TObject);
 begin
-
-  Form1.EditWysluga.Text := Form1.FWysluga.WypiszStr;
-
+  // Nie nadpisuj wysługi na Form1 przy utracie fokusu bez kliknięcia "Oblicz procenty"
 end;
 
 procedure TForm2.EditMiesiaceChange(Sender: TObject);
+var
+  miesiace: integer;
 begin
-  if StrToInt(EditMiesiace.Text) > 12 then EditMiesiace.Text := '12';
+  if TryStrToInt(Trim(EditMiesiace.Text), miesiace) and (miesiace > 12) then
+    EditMiesiace.Text := '12';
 end;
 
 end.

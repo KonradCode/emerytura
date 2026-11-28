@@ -35,7 +35,7 @@ type
 
 
 implementation
-
+uses Funkcje;
 { Temerytura }
 
 
@@ -46,16 +46,13 @@ begin
 end;
 
 procedure TEmerytura.ObliczEmerytureBrutto(Podstawa, Procenty: currency);
+const
+  PROCENT_DZIELNIK: Currency = 100;
 begin
   if (Podstawa <= 0) or (Procenty <= 0) then
-  begin
-    FBrutto := 0;
-    //raise Exception.Create('Podstawa i procenty muszą być większe od zera.');
-  end
+    FBrutto := 0
   else
-    FBrutto := Round(Podstawa * Procenty);
-  FBrutto := FBrutto / 100;
-  //FBrutto := Round(Podstawa * Procenty / 100);
+    FBrutto := RoundTax(Podstawa * Procenty) / PROCENT_DZIELNIK;
   ObliczEmerytureBruttoRok;
 end;
 

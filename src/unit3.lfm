@@ -1,25 +1,27 @@
 object Form3: TForm3
   Left = 467
-  Height = 195
+  Height = 188
   Top = 299
-  Width = 483
+  Width = 573
   Caption = 'O programie'
-  ClientHeight = 195
-  ClientWidth = 483
+  ClientHeight = 188
+  ClientWidth = 573
   DesignTimePPI = 120
+  OnCreate = FormCreate
   LCLVersion = '2.2.6.0'
   object StaticText1: TStaticText
     Left = 96
-    Height = 195
+    Height = 188
     Top = 0
-    Width = 387
+    Width = 477
     Align = alClient
-    Caption = 'Symulator obliczeń emerytury mundurowej '#13#10'wersja'#13#10'Autor: Konrad Zdziechowicz - Kielce'#13#10'Licencja Freeware'#13#10'https://github.com/KonradCode/emerytura/releases/'#13#10#13#10'Obliczenia dla art.15 ustawy '#13#10'o zaopatrzeniu emerytalnym funkcjonariuszy Policji ...'
+    Alignment = taCenter
+    Caption = 'Symulator obliczeń emerytury mundurowej '#13#10'wersja'#13#10'Autor: Konrad Zdziechowicz - Kielce'#13#10'Licencja MIT'#13#10'https://github.com/KonradCode/emerytura/releases/'#13#10#13#10'Obliczenia dla art.15 ustawy '#13#10'o zaopatrzeniu emerytalnym funkcjonariuszy Policji ...'
     TabOrder = 0
   end
   object Image1: TImage
     Left = 0
-    Height = 195
+    Height = 188
     Top = 0
     Width = 96
     Align = alLeft

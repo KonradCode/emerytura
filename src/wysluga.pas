@@ -9,17 +9,16 @@ uses
 
 type
   { Twysluga  - poprawiona przez GTP }
-  TwyslugaGTP = class
+  Twysluga = class
   private
 
   const
     WYSLUGA_PRZYSZLA_START = 0;
     WYSLUGA_PRZYSZLA_KONIEC = 14;
     LATA_SLUZBY_MINIMUM = 15;
-    MNOZNIK_ROCZNY = 2.6;
+    MNOZNIK_ROCZNY   = 2.6;
     PROCENT_MIN_LATA = 40;
     PROCENT_MAX_LATA = 75;
-    PROCENT_MAX = 80;
 
   type
     wysluga15Lat = array[WYSLUGA_PRZYSZLA_START..WYSLUGA_PRZYSZLA_KONIEC] of currency;
@@ -43,7 +42,7 @@ type
     procedure WyliczWysluge15;
     procedure UstawWyslugeStr(Awysluga: string);
     function Wypisz: currency;
-    function WypiszStr: string;
+    function WypiszStr: string;    //niepotrzebna
     function Wypisz15lat: wysluga15Lat;
     function WypiszWyslugeZaRok(ARok: integer): currency;
     function Wypisz15latStr: string;
@@ -52,19 +51,19 @@ type
 
 implementation
 
-uses Math;
+uses Funkcje;
 
-constructor TwyslugaGTP.Create;
+constructor Twysluga.Create;
 begin
   Wyczysc();
 end;
 
-procedure TwyslugaGTP.Clear;
+procedure Twysluga.Clear;
 begin
   Wyczysc();
 end;
 
-procedure TwyslugaGTP.Wyczysc;
+procedure Twysluga.Wyczysc;
 begin
   fLat := 0;
   fMiesiecy := 0;
@@ -72,13 +71,13 @@ begin
   fwysluga15 := Default(wysluga15Lat);
 end;
 
-procedure TwyslugaGTP.Ustaw(lata, miesiace: integer);
+procedure Twysluga.Ustaw(lata, miesiace: integer);
 begin
   fLat := lata;
   fMiesiecy := miesiace;
 end;
 
-function TwyslugaGTP.Wylicz(lata, miesiace: integer): currency;
+function Twysluga.Wylicz(lata, miesiace: integer): currency;
 begin
   if lata < LATA_SLUZBY_MINIMUM then
     Exit(0);
@@ -89,28 +88,42 @@ begin
     Result := PROCENT_MAX_LATA;
 end;
 
-procedure TwyslugaGTP.Wylicz15Lat;
+procedure Twysluga.Wylicz15Lat;
 var
   i: integer;
+  nastepna: currency;
 begin
-  fwysluga15[0] := fWysluga + MNOZNIK_ROCZNY;
+  nastepna := fWysluga + MNOZNIK_ROCZNY;
+  if nastepna > PROCENT_MAX_LATA then
+    nastepna := PROCENT_MAX_LATA;
+  fwysluga15[0] := nastepna;
   for i := WYSLUGA_PRZYSZLA_START + 1 to WYSLUGA_PRZYSZLA_KONIEC do
-    fwysluga15[i] := Min(single(fwysluga15[i - 1]) + MNOZNIK_ROCZNY, PROCENT_MAX_LATA);
+  begin
+    nastepna := fwysluga15[i - 1] + MNOZNIK_ROCZNY;
+    if nastepna > PROCENT_MAX_LATA then
+      nastepna := PROCENT_MAX_LATA;
+    fwysluga15[i] := nastepna;
+  end;
 end;
 
-procedure TwyslugaGTP.Wylicz15LatDla0;
+procedure Twysluga.Wylicz15LatDla0;
 var
   i: integer;
+  nastepna: currency;
 begin
   for i := WYSLUGA_PRZYSZLA_START to WYSLUGA_PRZYSZLA_KONIEC do
-    fwysluga15[i] := Min(single(Wylicz(fLat + 1 + i, fMiesiecy)), PROCENT_MAX_LATA);
+  begin
+    nastepna := Wylicz(fLat + 1 + i, fMiesiecy);
+    if nastepna > PROCENT_MAX_LATA then
+      nastepna := PROCENT_MAX_LATA;
+    fwysluga15[i] := nastepna;
+  end;
 end;
 
-function TwyslugaGTP.CzyTablicaDomyslna(const Tablica: wysluga15Lat): boolean;
+function Twysluga.CzyTablicaDomyslna(const Tablica: wysluga15Lat): boolean;
 var
   I: integer;
 begin
-  //Result := Tablica = Default(wysluga15Lat);
 
   for I := Low(Tablica) to High(Tablica) do
   begin
@@ -120,7 +133,7 @@ begin
   Result := True;
 end;
 
-function TwyslugaGTP.Oblicz(lata, miesiace: integer): currency;
+function Twysluga.Oblicz(lata, miesiace: integer): currency;
 begin
   Wyczysc;
   Ustaw(lata, miesiace);
@@ -132,60 +145,66 @@ begin
   Result := fWysluga;
 end;
 
-procedure TwyslugaGTP.WyliczWysluge15;
-var i:integer;
+procedure Twysluga.WyliczWysluge15;
+var
+  i: integer;
 begin
   if fWysluga <= 0 then
     Wylicz15LatDla0
   else if fWysluga >= PROCENT_MAX_LATA then
-      for i := Low(fwysluga15) to High(fwysluga15) do
-    fwysluga15[i] := fWysluga
+    for i := Low(fwysluga15) to High(fwysluga15) do
+      fwysluga15[i] := fWysluga
 
-    //FillChar(fwysluga15, SizeOf(fwysluga15), PROCENT_MAX_LATA)
+  //FillChar(fwysluga15, SizeOf(fwysluga15), PROCENT_MAX_LATA)
   else
     Wylicz15Lat;
 end;
 
-procedure TwyslugaGTP.UstawWyslugeStr(Awysluga: string);
+procedure Twysluga.UstawWyslugeStr(Awysluga: string);
+var
+  nowaWysluga: currency;
 begin
-  try
-    fWysluga := StrToCurr(Awysluga);
-  except
-    on E: EConvertError do
-      raise Exception.Create('Nieprawidłowy format danych w wysłudze.');
+  if not TryStrToCurrPL(Awysluga, nowaWysluga) then
+    raise Exception.Create('Nieprawidłowy format danych w wysłudze.');
+
+  // Jeśli użytkownik zmienił procent ręcznie (nie pochodzi z ostatniego Wylicz), resetujemy stare lata/miesiące
+  if nowaWysluga <> fWysluga then
+  begin
+    fLat := 0;
+    fMiesiecy := 0;
   end;
+  fWysluga := nowaWysluga;
 end;
 
-function TwyslugaGTP.Wypisz: currency;
+function Twysluga.Wypisz: currency;
 begin
-  Result := fWysluga;  // Prosto zwróćmy przechowywaną wartość
+  Result := fWysluga;
 end;
 
-function TwyslugaGTP.WypiszStr: string;
+function Twysluga.WypiszStr: string;
 begin
   Result := CurrToStr(fWysluga);
-  // Użyj funkcji `CurrToStr`, by zamienić `Currency` na string
+
 end;
 
-function TwyslugaGTP.Wypisz15lat: wysluga15Lat;
+function Twysluga.Wypisz15lat: wysluga15Lat;
 begin
   Result := fwysluga15;
-  // Bez potrzeby dodatkowego przetwarzania, po prostu zwróć tablicę
 end;
 
-function TwyslugaGTP.WypiszWyslugeZaRok(ARok: integer): currency;
+function Twysluga.WypiszWyslugeZaRok(ARok: integer): currency;
 begin
 
   WyliczWysluge15; //wylicz zawsze bez wzgledy na to co obecnie jest wyliczone
   // Sprawdź, czy rok mieści się w dozwolonym zakresie (0 do 14)
   if (ARok >= WYSLUGA_PRZYSZLA_START) and (ARok <= WYSLUGA_PRZYSZLA_KONIEC) then
-    Result := fwysluga15[ARok]  // Zwróć wartość z tablicy dla podanego roku
+    Result := fwysluga15[ARok]
   else
     Result := 0;
 
 end;
 
-function TwyslugaGTP.Wypisz15latStr: string;
+function Twysluga.Wypisz15latStr: string;
 var
   i: integer;
 begin

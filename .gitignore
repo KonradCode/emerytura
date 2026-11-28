@@ -1,9 +1,19 @@
+# Artefakty kompilacji i binarki (publikowane w GitHub Releases)
 *.exe
 *.dbg
-*.txt
 *.o
-*.xlsx
-*.jpg
+*.ppu
+*.or
+*.compiled
+*.bak
+
+# Katalogi robocze i wyjsciowe
 lib/
-emerytura.app/
 backup/
+archiwum/
+eksport/
+instalator/output/
+emerytura.app/
+
+# Stan sesji IDE Lazarus
+project1.lps

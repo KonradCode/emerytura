@@ -1,10 +1,10 @@
 object Form2: TForm2
-  Left = 620
-  Height = 110
-  Top = 381
+  Left = 973
+  Height = 116
+  Top = 380
   Width = 281
   Caption = 'Przelicznik lat'
-  ClientHeight = 110
+  ClientHeight = 116
   ClientWidth = 281
   DesignTimePPI = 120
   OnDeactivate = FormDeactivate
@@ -51,7 +51,7 @@ object Form2: TForm2
   object ButtonObliczProcenty: TButton
     Left = 0
     Height = 31
-    Top = 79
+    Top = 85
     Width = 281
     Align = alBottom
     Cancel = True
