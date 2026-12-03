@@ -32,6 +32,14 @@ Instalator `Emka-Setup-<wersja>.exe` zapisywany jest w `instalator/output/` i au
 
 ## Przykładowe wyliczenia
 
-![image](https://github.com/user-attachments/assets/d8c338eb-3d83-48ea-9204-9229e5e4ad92)
-![image](https://github.com/user-attachments/assets/52f62e55-ad03-4f4c-a7bc-8faae46a94e1)
-![image](https://github.com/user-attachments/assets/f589ed13-f390-4095-8f23-a706e259dda2)
+### Wyliczenie emerytury (art. 15 / 15a)
+![Wyliczenie emerytury (art. 15)](docs/images/01-wyliczenie-emerytury.png)
+
+### System od 01.01.2013 r. (art. 18 — 10 lat oraz import Excel / CSV)
+![System art. 18 - tabela 10 lat i import Excel/CSV](docs/images/02-art18-10-lat.png)
+
+### Przyszła emerytura (prognoza 15 lat)
+![Przyszła emerytura](docs/images/03-przyszla-emerytura.png)
+
+### Symulacja waloryzacji
+![Symulacja waloryzacji](docs/images/04-symulacja-waloryzacji.png)
