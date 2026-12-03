@@ -174,7 +174,7 @@ object Form1: TForm1
             Left = 452
             Height = 28
             Top = 30
-            Width = 140
+            Width = 112
             BidiMode = bdRightToLeft
             ParentBidiMode = False
             OnExit = PustyStringNaZero
@@ -183,14 +183,27 @@ object Form1: TForm1
             Text = '0'
           end
           object ButtonWypelnij10Lat: TButton
-            Left = 600
+            Left = 572
             Height = 30
             Top = 29
-            Width = 148
+            Width = 130
             Caption = 'Wypełnij 10 lat'
             OnClick = ButtonWypelnij10LatClick
             ParentFont = False
             TabOrder = 2
+          end
+          object ButtonImport10Lat: TButton
+            Left = 710
+            Height = 30
+            Hint = 'Wczytaj pensje za 10 lat z pliku Excel (.xlsx, .xls) lub CSV'
+            Top = 29
+            Width = 198
+            Caption = 'Importuj (Excel / CSV)...'
+            OnClick = ButtonImport10LatClick
+            ParentFont = False
+            ParentShowHint = False
+            ShowHint = True
+            TabOrder = 3
           end
           object CheckBox10LatZ13: TCheckBox
             Left = 452
@@ -201,7 +214,20 @@ object Form1: TForm1
             Checked = True
             ParentFont = False
             State = cbChecked
-            TabOrder = 3
+            TabOrder = 4
+          end
+          object ButtonSzablon10Lat: TButton
+            Left = 770
+            Height = 28
+            Hint = 'Zapisz przykładowy szablon CSV do wypełnienia w Excelu'
+            Top = 67
+            Width = 138
+            Caption = 'Wzór CSV...'
+            OnClick = ButtonSzablon10LatClick
+            ParentFont = False
+            ParentShowHint = False
+            ShowHint = True
+            TabOrder = 5
           end
           object Label10LatInfo: TLabel
             Left = 452
@@ -853,6 +879,12 @@ object Form1: TForm1
   end
   object SaveDialog1: TSaveDialog
     Left = 680
+    Top = 48
+  end
+  object OpenDialog1: TOpenDialog
+    Filter = 'Pliki Excel i CSV (*.xlsx;*.xls;*.csv;*.txt)|*.xlsx;*.xls;*.csv;*.txt|Excel (*.xlsx;*.xls)|*.xlsx;*.xls|Pliki CSV (*.csv;*.txt)|*.csv;*.txt|Wszystkie pliki (*.*)|*.*'
+    Title = 'Importuj pensje za 10 lat (Excel / CSV)'
+    Left = 632
     Top = 48
   end
   object Timer1: TTimer

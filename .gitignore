@@ -15,5 +15,6 @@ eksport/
 instalator/output/
 emerytura.app/
 
-# Stan sesji IDE Lazarus
+# Stan sesji IDE Lazarus i lokalne cache narzędzi
 project1.lps
+.lazbuild.local

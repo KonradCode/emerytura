@@ -1,6 +1,6 @@
 # Emka — Symulator emerytury mundurowej
 
-Kalkulator wysokości emerytury policyjnej / mundurowej (art. 15 ustawy o zaopatrzeniu emerytalnym funkcjonariuszy) napisany w **Lazarus / Free Pascal**.
+Kalkulator wysokości emerytury policyjnej / mundurowej (art. 15, 15a, 15aa oraz 18b–18f ustawy o zaopatrzeniu emerytalnym funkcjonariuszy) napisany w **Lazarus / Free Pascal**.
 
 > Poprzednia wersja kodu (archiwalna) została zachowana w gałęzi `archive/v1-legacy` oraz pod tagiem `v1-legacy`.
 

@@ -21,7 +21,7 @@
       <MajorVersionNr Value="2"/>
       <MinorVersionNr Value="1"/>
       <RevisionNr Value="1"/>
-      <BuildNr Value="10"/>
+      <BuildNr Value="11"/>
       <Language Value="0415"/>
       <StringTable ProductName="Emka" ProductVersion="2.1"/>
     </VersionInfo>
@@ -293,6 +293,10 @@
       </Unit>
       <Unit>
         <Filename Value="src\podstawa.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\import10lat.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
     </Units>

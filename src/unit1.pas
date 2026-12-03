@@ -15,8 +15,10 @@ type
   { TForm1 }
 
   TForm1 = class(TForm)
+    ButtonImport10Lat: TButton;
     ButtonOblicz: TButton;
     ButtonObliczWaloryzacje: TButton;
+    ButtonSzablon10Lat: TButton;
     ButtonWaloryzacja: TButton;
     ButtonWyliczWysluge: TButton;
     ButtonWyczysc: TButton;
@@ -65,6 +67,7 @@ type
     MenuItem7: TMenuItem;
     // MenuItem8: TMenuItem; // usunięte menu Testuj
     MenuItem9: TMenuItem;
+    OpenDialog1: TOpenDialog;
     PageControl1: TPageControl;
     PanelPodstawa10Lat: TPanel;
     PanelPodstawa1M: TPanel;
@@ -92,7 +95,9 @@ type
     procedure MenuItem13Click(Sender: TObject);
     procedure MenuItem9Click(Sender: TObject);
     procedure PustyStringNaZero(Sender: TObject);
+    procedure ButtonImport10LatClick(Sender: TObject);
     procedure ButtonObliczWaloryzacjeClick(Sender: TObject);
+    procedure ButtonSzablon10LatClick(Sender: TObject);
     procedure ButtonWaloryzacjaClick(Sender: TObject);
     procedure ButtonObliczClick(Sender: TObject);
     procedure ButtonWyliczWyslugeClick(Sender: TObject);
@@ -149,6 +154,7 @@ type
     procedure WyczyscWaloryzacje;
     procedure ZaladujLataPodatkowe;
     procedure InicjujTabele10Lat;
+    procedure DopasujSzerokoscKolumn10Lat;
     procedure DopasujWysokoscPodstawy;
     procedure DopasujRozmiarOknaDoEkranu;
     procedure InicjujPasekStanu;
@@ -181,6 +187,7 @@ implementation
 
 uses Unit2, unit3
 ,Funkcje
+,import10lat
 ,LCLIntf
 ,Windows
   ;
@@ -357,7 +364,11 @@ begin
   Edit10LatKwota.Text := '0';
   CheckBox10LatZ13.Checked := True;
   for i := 1 to 10 do
+  begin
+    StringGrid10Lat.Cells[0, i] := Format('Rok %d', [i]);
     StringGrid10Lat.Cells[1, i] := '0';
+  end;
+  DopasujSzerokoscKolumn10Lat;
   EditKwota15plus.Text := '0';
   CheckBox32Lata.Checked := False;
   ObliczanieWyslugiForm.WyczyscPola;
@@ -635,9 +646,20 @@ begin
   ZastosujInfoWydania(Wydanie);
 end;
 
+procedure TForm1.DopasujSzerokoscKolumn10Lat;
+var
+  SzerKol1: integer;
+begin
+  StringGrid10Lat.AutoSizeColumn(0);
+  SzerKol1 := StringGrid10Lat.ClientWidth - StringGrid10Lat.ColWidths[0] - ScaleDesignToForm(4);
+  if SzerKol1 < ScaleDesignToForm(220) then
+    SzerKol1 := ScaleDesignToForm(220);
+  StringGrid10Lat.ColWidths[1] := SzerKol1;
+end;
+
 procedure TForm1.InicjujTabele10Lat;
 var
-  i, SzerKol1: integer;
+  i: integer;
 begin
   StringGrid10Lat.Cells[0, 0] := 'Okres';
   StringGrid10Lat.Cells[1, 0] := 'Śr. pensja mies. brutto (PLN)';
@@ -647,11 +669,7 @@ begin
     if StringGrid10Lat.Cells[1, i] = '' then
       StringGrid10Lat.Cells[1, i] := '0';
   end;
-  StringGrid10Lat.AutoSizeColumn(0);
-  SzerKol1 := StringGrid10Lat.ClientWidth - StringGrid10Lat.ColWidths[0] - ScaleDesignToForm(4);
-  if SzerKol1 < ScaleDesignToForm(220) then
-    SzerKol1 := ScaleDesignToForm(220);
-  StringGrid10Lat.ColWidths[1] := SzerKol1;
+  DopasujSzerokoscKolumn10Lat;
 end;
 
 procedure TForm1.DopasujWysokoscPodstawy;
@@ -734,6 +752,86 @@ begin
   end;
   for i := 1 to 10 do
     StringGrid10Lat.Cells[1, i] := FormatFloat('0.00', kwota);
+end;
+
+procedure TForm1.ButtonImport10LatClick(Sender: TObject);
+var
+  Wiersze: TImportWiersz10LatArray;
+  Blad, OkresTekst: string;
+  StartIdx, Ile, i: integer;
+  Wybor: TModalResult;
+begin
+  if not OpenDialog1.Execute then
+    Exit;
+
+  if not WczytajPensje10LatZPliku(OpenDialog1.FileName, Wiersze, Blad) then
+  begin
+    ShowMessage(Blad);
+    Exit;
+  end;
+
+  StartIdx := 0;
+  Ile := Length(Wiersze);
+  if Ile > 10 then
+  begin
+    Wybor := MessageDlg(
+      Format('Plik zawiera dane za %d lat.' + LineEnding +
+        'Czy użyć 10 OSTATNICH lat (%s – %s)?' + LineEnding +
+        '(Tak = 10 ostatnich lat, Nie = 10 pierwszych lat)',
+        [Ile, Wiersze[Ile - 10].Okres, Wiersze[Ile - 1].Okres]),
+      mtConfirmation, [mbYes, mbNo, mbCancel], 0);
+    if Wybor = mrCancel then
+      Exit;
+    if Wybor = mrYes then
+      StartIdx := Ile - 10;
+    Ile := 10;
+  end;
+
+  for i := 0 to Ile - 1 do
+  begin
+    OkresTekst := Trim(Wiersze[StartIdx + i].Okres);
+    if OkresTekst = '' then
+      OkresTekst := Format('Rok %d', [i + 1]);
+    StringGrid10Lat.Cells[0, i + 1] := OkresTekst;
+    StringGrid10Lat.Cells[1, i + 1] := FormatFloat('0.00', Wiersze[StartIdx + i].Pensja);
+  end;
+
+  for i := Ile + 1 to 10 do
+  begin
+    StringGrid10Lat.Cells[0, i] := Format('Rok %d', [i]);
+    StringGrid10Lat.Cells[1, i] := '0';
+  end;
+
+  DopasujSzerokoscKolumn10Lat;
+
+  if Ile < 10 then
+    ShowMessage(Format('Zaimportowano %d z 10 wymaganych lat. Uzupełnij pozostałe wiersze ręcznie.', [Ile]))
+  else
+    ShowMessage(Format('Zaimportowano pensje za 10 lat z pliku: %s', [ExtractFileName(OpenDialog1.FileName)]));
+end;
+
+procedure TForm1.ButtonSzablon10LatClick(Sender: TObject);
+var
+  StaryFiltr, StaryTytul, Blad: string;
+begin
+  StaryFiltr := SaveDialog1.Filter;
+  StaryTytul := SaveDialog1.Title;
+  try
+    SaveDialog1.Title := 'Zapisz wzór pliku CSV dla 10 lat';
+    SaveDialog1.Filter := 'Pliki CSV (*.csv)|*.csv|Wszystkie pliki (*.*)|*.*';
+    SaveDialog1.InitialDir := SciezkaEksportu(True);
+    SaveDialog1.FileName := 'wzor_10_lat.csv';
+    if SaveDialog1.Execute then
+    begin
+      if ZapiszSzablon10LatCSV(SaveDialog1.FileName, Blad) then
+        ShowMessage('Zapisano wzór CSV: ' + SaveDialog1.FileName)
+      else
+        ShowMessage(Blad);
+    end;
+  finally
+    SaveDialog1.Filter := StaryFiltr;
+    SaveDialog1.Title := StaryTytul;
+  end;
 end;
 
 procedure TForm1.FormCreate(Sender: TObject);

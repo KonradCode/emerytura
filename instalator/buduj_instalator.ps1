@@ -1,6 +1,8 @@
 param(
     [switch]$Rebuild,
-    [switch]$NoBump
+    [switch]$NoBump,
+    [string]$LazbuildPath,
+    [switch]$RefreshLazbuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,15 +26,49 @@ function Bump-LpiBuildNumber {
     Write-Host "Podbijam BuildNr w project1.lpi: $oldBuild -> $newBuild" -ForegroundColor Cyan
 }
 
+function Find-IsccExecutable {
+    $candidates = [System.Collections.Generic.List[string]]::new()
+
+    if ($env:ISCC_PATH) { $candidates.Add($env:ISCC_PATH.Trim()) }
+    if ($env:INNO_SETUP_DIR) { $candidates.Add((Join-Path $env:INNO_SETUP_DIR.Trim() "ISCC.exe")) }
+
+    $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($cmd) { $candidates.Add($cmd.Source) }
+
+    $candidates.Add("C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
+    $candidates.Add("C:\Program Files\Inno Setup 6\ISCC.exe")
+    $candidates.Add((Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"))
+
+    $regPaths = @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*"
+    )
+    foreach ($regPath in $regPaths) {
+        Get-ItemProperty $regPath -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like "*Inno Setup*" -and $_.InstallLocation } |
+            ForEach-Object { $candidates.Add((Join-Path $_.InstallLocation "ISCC.exe")) }
+    }
+
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path $candidate -PathType Leaf)) {
+            return (Resolve-Path $candidate).Path
+        }
+    }
+    return $null
+}
+
 if ($Rebuild) {
+    $findParams = @{}
+    if ($LazbuildPath) { $findParams["LazbuildPath"] = $LazbuildPath }
+    if ($RefreshLazbuild) { $findParams["Refresh"] = $true }
+    $lazbuild = & (Join-Path $scriptDir "znajdz_lazarusa.ps1") @findParams
+    Write-Host "Uzywam lazbuild: $lazbuild" -ForegroundColor DarkGray
+
     if (-not $NoBump) {
         Bump-LpiBuildNumber -Path $lpiPath
     }
 
-    $lazbuild = "C:\lazarus\lazbuild.exe"
-    if (-not (Test-Path $lazbuild)) {
-        throw "Nie znaleziono lazbuild.exe: $lazbuild"
-    }
     Push-Location $rootDir
     try {
         & $lazbuild -B --bm=Release project1.lpi
@@ -62,17 +98,7 @@ foreach ($rel in $required) {
     }
 }
 
-$isccCandidates = @(
-    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-    "C:\Program Files\Inno Setup 6\ISCC.exe",
-    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
-)
-$iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) {
-    $cmd = Get-Command iscc -ErrorAction SilentlyContinue
-    if ($cmd) { $iscc = $cmd.Source }
-}
-
+$iscc = Find-IsccExecutable
 if (-not $iscc) {
     Write-Host "Nie znaleziono Inno Setup (ISCC.exe)." -ForegroundColor Yellow
     Write-Host "Zainstaluj Inno Setup 6 poleceniem:" -ForegroundColor Cyan
@@ -80,6 +106,7 @@ if (-not $iscc) {
     exit 1
 }
 
+Write-Host "Uzywam ISCC: $iscc" -ForegroundColor DarkGray
 & $iscc $issPath
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
