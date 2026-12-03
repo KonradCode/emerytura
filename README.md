@@ -9,7 +9,9 @@ Kalkulator wysokości emerytury policyjnej / mundurowej (art. 15, 15a, 15aa oraz
 - `src/` — aktywne moduły źródłowe i formularze (`.pas`, `.lfm`)
 - `konfig/` — zewnętrzne tabele konfiguracyjne CSV (`podatki.csv`, `waloryzacje.csv`)
 - `dlls/` — biblioteki OpenSSL 1.1 dla wersji 32-bit i 64-bit (`libcrypto-1_1*.dll`, `libssl-1_1*.dll`)
-- `instalator/` — skrypt Inno Setup 6 (`emka.iss`) oraz skrypt budujący (`buduj_instalator.ps1`)
+- `instalator/` — skrypt Inno Setup 6 (`emka.iss`) oraz skrypty budujące (`buduj_instalator.ps1`, `znajdz_lazarusa.ps1`)
+- `skrypty/` — narzędzia pomocnicze (`zrob_zrzuty.ps1` do automatycznego odświeżania zrzutów ekranu w `docs/images/`)
+- `docs/images/` — aktualne zrzuty ekranu aplikacji do `README.md`
 - `project1.lpi`, `project1.lpr`, `project1.ico`, `project1.res` — plik projektu i zasoby Lazarusa
 
 ## Kompilacja (Lazarus / FPC)
